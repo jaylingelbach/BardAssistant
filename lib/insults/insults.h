@@ -1,12 +1,11 @@
 #ifndef INSULTS_H
 #define INSULTS_H
 
-#include "deckTypes.h"
 #include <cstdint>
 #include <string>
 #include <vector>
 
-enum class PendingAction { None = 0, Random, Next, Prev };
+#include "deckTypes.h"
 
 /**
  * @brief Initialize the insults module and render the boot/wake UI.
@@ -57,13 +56,13 @@ bool insultsPoll(uint32_t now);
  */
 void insultsPersistForSleep();
 
-const char *insultsGetCurrentText();
+const char* insultsGetCurrentText();
 
 uint32_t insultsGetCurrentId();
 
 bool insultsHasAny();
 
-const std::vector<DeckEntry> &insultsGetAll();
+const std::vector<DeckEntry>& insultsGetAll();
 
 DeckEntryResult createInsult(std::string text);
 
@@ -71,4 +70,4 @@ DeckEntryResult editInsult(uint32_t entryId, std::string text);
 
 DeleteDeckEntryResult deleteInsult(uint32_t entryId);
 
-#endif // INSULTS_H
+#endif  // INSULTS_H

@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 // ─── Physical / Debounced States ────────────────────────────────
-enum class ButtonState { Idle, Pressed };
+enum class ButtonState : uint8_t { Idle, Pressed };
 
 // ─── Button Events (Intent) ─────────────────────────────────────
-enum class ButtonEvent { None = 0, Tap, HoldStart, HoldEnd };
+enum class ButtonEvent : uint8_t { None = 0, Tap, HoldStart, HoldEnd };
 
 // ─── Button State Container ─────────────────────────────────────
 struct Button {

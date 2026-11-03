@@ -5,11 +5,13 @@
 #include <string>
 #include <cstdint>
 
+enum class PendingAction : uint8_t { None = 0, Random, Next, Prev };
+
 /** @brief A single entry in any deck (insults, bardic inspiration, etc.). */
 struct DeckEntry {
-  uint32_t id;       ///< Persistent identifier, unique within the deck.
-  std::string text;  ///< Display text shown on the e-ink screen.
-  std::string source;///< Attribution or source label (may be empty).
+  uint32_t id;
+  std::string text;
+  std::string source;
 
   DeckEntry() = default;
   DeckEntry(uint32_t id, std::string text, std::string source)
@@ -17,15 +19,8 @@ struct DeckEntry {
 };
 
 /** @brief Failure reason for a create or edit operation. */
-enum class EntryFailReason { None, NotFound, PersistenceFailed };
+enum class EntryFailReason : uint8_t { None, NotFound, PersistenceFailed };
 
-/**
- * @brief Result of a create or edit deck-entry operation.
- *
- * On success, `entry` holds the created or updated entry. On failure, `reason`
- * distinguishes a missing entry (NotFound) from a storage error
- * (PersistenceFailed).
- */
 struct DeckEntryResult {
   bool success;
   std::optional<DeckEntry> entry;
@@ -38,17 +33,11 @@ struct DeckEntryResult {
 };
 
 /** @brief Failure reason for a delete operation. */
-enum class DeleteFailReason { None, NotFound, PersistenceFailed };
+enum class DeleteFailReason : uint8_t { None, NotFound, PersistenceFailed };
 
-/**
- * @brief Result of a delete deck-entry operation.
- *
- * On failure, `reason` distinguishes a missing entry (NotFound) from a storage
- * error (PersistenceFailed).
- */
 struct DeleteDeckEntryResult {
   bool success;
   DeleteFailReason reason = DeleteFailReason::None;
 };
 
-#endif // DECK_TYPES_H
+#endif  // DECK_TYPES_H

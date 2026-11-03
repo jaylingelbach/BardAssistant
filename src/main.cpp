@@ -11,6 +11,7 @@
 #include "HWCDC.h"
 #include "button.h"
 #include "credentialStore.h"
+#include "deckTypes.h"
 #include "display.h"
 #include "driver/rtc_io.h"
 #include "esp32-hal.h"
@@ -63,7 +64,7 @@ static uint32_t lastActivityAt = 0;
 
 // ───────────────── App State ─────────────────────
 
-enum class ApplicationState {
+enum class ApplicationState : uint8_t {
   Boot,
   Idle,
   Menu,
@@ -72,11 +73,11 @@ enum class ApplicationState {
   Updating,
   WebModeConnecting
 };
-enum class ButtonId { Sleep, Random, Next, Prev };
+enum class ButtonId : uint8_t { Sleep, Random, Next, Prev };
 
 // Idle means not provisioning. Waiting means provisioning has started and
 // we are waiting for a result.
-enum class ProvisioningState { Idle, Waiting, Success, Failed };
+enum class ProvisioningState : uint8_t { Idle, Waiting, Success, Failed };
 
 static ApplicationState currentState = ApplicationState::Boot;
 static ProvisioningState provisioningState = ProvisioningState::Idle;

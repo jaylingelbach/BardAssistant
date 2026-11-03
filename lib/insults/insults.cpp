@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "deckTypes.h"
 #include "log.h"
 #include "persist_keys.h"
 
@@ -17,7 +18,7 @@
 // INTERNAL TYPES
 // ============================================================================
 
-enum class RenderReason {
+enum class RenderReason : uint8_t {
   Boot,
   OperationStart,
   OperationComplete,
@@ -26,7 +27,7 @@ enum class RenderReason {
   Deleted
 };
 
-enum class OperationPhase { Idle, Waiting };
+enum class OperationPhase : uint8_t { Idle, Waiting };
 
 // ============================================================================
 // MODULE CONFIGURATION
