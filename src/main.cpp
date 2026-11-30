@@ -689,8 +689,12 @@ void setup() {
   {
     Preferences prefs;
     if (prefs.begin(NVS_NS)) {
-      startDeck = static_cast<DeckId>(prefs.getUChar(
-          NVS_KEY_ACTIVE_DECK, static_cast<uint8_t>(DeckId::Insults)));
+      const uint8_t storedDeck = prefs.getUChar(
+          NVS_KEY_ACTIVE_DECK, static_cast<uint8_t>(DeckId::Insults));
+      if (storedDeck == static_cast<uint8_t>(DeckId::Insults) ||
+          storedDeck == static_cast<uint8_t>(DeckId::Bardic)) {
+        startDeck = static_cast<DeckId>(storedDeck);
+      }
     }
     prefs.end();
   }

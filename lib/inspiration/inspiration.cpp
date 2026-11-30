@@ -152,9 +152,15 @@ static std::vector<DeckEntry> readJsonFile(const char* path) {
   JsonArray arr = doc.as<JsonArray>();
 
   for (JsonObject entry : arr) {
-    uint32_t id = entry["id"];
     const char* text = entry["text"];
-    const char* source = entry["source"];
+
+    if (!text || text[0] == '\0') {
+      LOG_WARN("[inspirations] Skipping entry with missing text.");
+      continue;
+    }
+
+    uint32_t id = entry["id"];
+    const char* source = entry["source"] | "unknown";
 
     deckEntries.emplace_back(id, text, source);
   }
