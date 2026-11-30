@@ -195,6 +195,13 @@ static bool saveJsonFile(const char* path, const std::vector<DeckEntry>& deck) {
     obj["source"] = card.source;
   }
 
+  if (doc.overflowed()) {
+    LOG_ERROR("[inspirations] JSON document overflowed during construction.");
+    file.close();
+    LittleFS.remove(tmpPath.c_str());
+    return false;
+  }
+
   if (serializeJson(doc, file) == 0) {
     LOG_ERROR("[inspirations] Failed to serialize JSON to temp file.");
     file.close();
