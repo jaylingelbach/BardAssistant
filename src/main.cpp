@@ -11,6 +11,7 @@
 #include "HWCDC.h"
 #include "button.h"
 #include "credentialStore.h"
+#include "deckManager.h"
 #include "deckTypes.h"
 #include "display.h"
 #include "driver/rtc_io.h"
@@ -184,8 +185,8 @@ static void restoreLedForState() {
  * state (current insult + history pointer), so we render whatever is current.
  */
 static void onOperationCompleted() {
-  if (insultsHasAny()) {
-    displayRenderInsult(insultsGetCurrentText());
+  if (deckManagerHasAny()) {
+    displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
   }
   enterIdle();
 }
@@ -225,7 +226,7 @@ static void enterSleep() {
   rtc_gpio_pulldown_dis(WAKEUP_GPIO);
 
   // Persist app/module state for restore after wake.
-  insultsPersistForSleep();
+  deckManagerPersistForSleep();
 
   // Make the device look "off" while sleeping.
   // (E-ink holds the last image with no power, so we must blank it BEFORE
@@ -275,8 +276,8 @@ static void startProvisioning() {
 
     currentState = ApplicationState::Idle;
 
-    if (insultsHasAny()) {
-      displayRenderInsult(insultsGetCurrentText());
+    if (deckManagerHasAny()) {
+      displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
     } else {
       displayRenderEmptyState();
     }
@@ -321,8 +322,8 @@ static void handleExitWebMode() {
   exitWebMode();
   isWebModeActive = false;
   LOG_INFO("[WebMode] Exited successfully.");
-  if (insultsHasAny()) {
-    displayRenderInsult(insultsGetCurrentText());
+  if (deckManagerHasAny()) {
+    displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
   } else {
     displayRenderEmptyState();
   }
@@ -344,8 +345,8 @@ static void selectInsultsDeck() {
 
   currentState = ApplicationState::Idle;
   // Restore the display to the current insult
-  if (insultsHasAny()) {
-    displayRenderInsult(insultsGetCurrentText());
+  if (deckManagerHasAny()) {
+    displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
   } else {
     displayRenderEmptyState();
   }
@@ -428,8 +429,8 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
       sleepArmed = false;
       if (currentState == ApplicationState::ProvisioningConfirmation) {
         currentState = ApplicationState::Idle;
-        if (insultsHasAny()) {
-          displayRenderInsult(insultsGetCurrentText());
+        if (deckManagerHasAny()) {
+          displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
         } else {
           displayRenderEmptyState();
         }
@@ -486,8 +487,8 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
         bool res = menuBack();
         if (res == false) {
           currentState = ApplicationState::Idle;
-          if (insultsHasAny()) {
-            displayRenderInsult(insultsGetCurrentText());
+          if (deckManagerHasAny()) {
+            displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
           } else {
             displayRenderEmptyState();
           }
@@ -509,7 +510,7 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
     switch (buttonId) {
       case ButtonId::Random:
         LOG_DEBUG("[Random] Tap");
-        if (insultsStartOperation(PendingAction::Random, now)) {
+        if (deckManagerStartOperation(PendingAction::Random, now)) {
           enterUpdating();
         }
         break;
@@ -517,7 +518,7 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
       case ButtonId::Next:
         LOG_DEBUG("[Next] Tap");
         if (!gestureActive && !gestureTriggered) {
-          if (insultsStartOperation(PendingAction::Next, now)) {
+          if (deckManagerStartOperation(PendingAction::Next, now)) {
             enterUpdating();
           }
         }
@@ -526,7 +527,7 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
       case ButtonId::Prev:
         LOG_DEBUG("[Prev] Tap");
         if (!gestureActive && !gestureTriggered) {
-          if (insultsStartOperation(PendingAction::Prev, now)) {
+          if (deckManagerStartOperation(PendingAction::Prev, now)) {
             enterUpdating();
           }
         }
@@ -684,17 +685,30 @@ void setup() {
     LOG_ERROR("Display init failed");
   }
 
-  // Initialize insults state (restores from NVS on wake).
-  insultsInit(PRINT_INSULT_ON_BOOT, wokeFromSleep);
+  DeckId startDeck = DeckId::Insults;
+  {
+    Preferences prefs;
+    if (prefs.begin(NVS_NS)) {
+      startDeck = static_cast<DeckId>(prefs.getUChar(
+          NVS_KEY_ACTIVE_DECK, static_cast<uint8_t>(DeckId::Insults)));
+    }
+    prefs.end();
+  }
+
+  deckManagerInit(startDeck, wokeFromSleep);
+
+  if (!wokeFromSleep) {
+    renderTitleScreen();
+  }
 
   // Render policy:
   // - Wake: show last insult immediately (screen was blanked before sleep).
   // - Cold boot: show an insult only if PRINT_INSULT_ON_BOOT is enabled.
-  if (insultsHasAny()) {
+  if (deckManagerHasAny()) {
     if (wokeFromSleep) {
-      displayRenderInsult(insultsGetCurrentText());
+      displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
     } else if (PRINT_INSULT_ON_BOOT) {
-      displayRenderInsult(insultsGetCurrentText());
+      displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
     }
   } else {
     displayRenderEmptyState();
@@ -751,7 +765,7 @@ void loop() {
       break;
 
     case ApplicationState::Updating:
-      if (insultsPoll(now)) {
+      if (deckManagerPoll(now)) {
         onOperationCompleted();
       }
       break;
@@ -785,8 +799,8 @@ void loop() {
       } else if (pollResult == ProvisioningPollResult::CANCELLED) {
         provisioningState = ProvisioningState::Idle;
         currentState = ApplicationState::Idle;
-        if (insultsHasAny()) {
-          displayRenderInsult(insultsGetCurrentText());
+        if (deckManagerHasAny()) {
+          displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
         } else {
           displayRenderEmptyState();
         }
