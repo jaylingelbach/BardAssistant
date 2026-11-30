@@ -823,10 +823,16 @@ bool inspirationsInit(bool wokeFromSleep) {
   }
 
   // Wake from deep sleep: restore state, but don't render to avoid flash.
-  uint32_t unusedRestoredId = 0;
+  uint32_t restoredId = 0;
 
-  if (loadInspirationsStateFromNvs(unusedRestoredId)) {
+  if (loadInspirationsStateFromNvs(restoredId)) {
     LOG_INFO("[inspirations] Wake: restored inspiration state.");
+
+    if (deck.size() >= 2 && deck[0] == restoredId) {
+      const uint32_t tmp = deck[0];
+      deck[0] = deck[1];
+      deck[1] = tmp;
+    }
 
     return true;
   }
