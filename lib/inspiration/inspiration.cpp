@@ -208,7 +208,10 @@ static bool saveJsonFile(const char* path, const std::vector<DeckEntry>& deck) {
     return false;
   }
 
-  if (serializeJson(doc, file) == 0) {
+  const size_t expectedBytes = measureJson(doc);
+  const size_t writtenBytes = serializeJson(doc, file);
+
+  if (writtenBytes != expectedBytes) {
     LOG_ERROR("[inspirations] Failed to serialize JSON to temp file.");
     file.close();
     LittleFS.remove(tmpPath.c_str());
