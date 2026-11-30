@@ -952,7 +952,7 @@ bool insultsInit(bool wokeFromSleep) {
   if (loadInsultsStateFromNvs(unusedRestoredId)) {
     LOG_INFO("[insults] Wake: restored insult state.");
 
-    return false;  // nothing rendered
+    return true;
   }
 
   // Fallback: no saved state; draw one and seed history so Next/Prev behave.
@@ -970,7 +970,7 @@ bool insultsInit(bool wokeFromSleep) {
 
   LOG_INFO("[insults] Wake: no saved state; seeded first insult.");
 
-  return false;
+  return true;
 }
 
 // ============================================================================

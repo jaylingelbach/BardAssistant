@@ -821,7 +821,7 @@ bool inspirationsInit(bool wokeFromSleep) {
   if (loadInspirationsStateFromNvs(unusedRestoredId)) {
     LOG_INFO("[inspirations] Wake: restored inspiration state.");
 
-    return false;  // nothing rendered
+    return true;
   }
 
   // Fallback: no saved state; draw one and seed history so Next/Prev behave.
@@ -839,7 +839,7 @@ bool inspirationsInit(bool wokeFromSleep) {
 
   LOG_INFO("[inspirations] Wake: no saved state; seeded first inspiration.");
 
-  return false;
+  return true;
 }
 
 // ============================================================================
