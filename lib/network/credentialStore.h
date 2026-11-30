@@ -8,7 +8,7 @@
 
 static constexpr uint8_t MAX_NETWORK_COUNT = 10;
 
-enum class CredentialStoreResult {
+enum class CredentialStoreResult : uint8_t {
   SUCCESS,
   FULL,
   NOT_FOUND,
@@ -17,7 +17,7 @@ enum class CredentialStoreResult {
   INVALID_INPUT,
   INVALID_COUNT
 };
-enum class CredentialStoreInitResult { SUCCESS, STORAGE_FAILED, INVALID_COUNT };
+enum class CredentialStoreInitResult : uint8_t { SUCCESS, STORAGE_FAILED, INVALID_COUNT };
 
 struct WiFiCredential {
   std::string ssid;

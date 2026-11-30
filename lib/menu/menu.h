@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-enum class MenuInitResult { SUCCESS, INVALID_ITEMS };
+enum class MenuInitResult : uint8_t { SUCCESS, INVALID_ITEMS };
 
 struct MenuItem {
   const char* label;

@@ -1,12 +1,11 @@
 #ifndef INSULTS_H
 #define INSULTS_H
 
-#include "deckTypes.h"
 #include <cstdint>
 #include <string>
 #include <vector>
 
-enum class PendingAction { None = 0, Random, Next, Prev };
+#include "deckTypes.h"
 
 /**
  * @brief Initialize the insults module and render the boot/wake UI.
@@ -17,12 +16,13 @@ enum class PendingAction { None = 0, Random, Next, Prev };
  *
  * On wake-from-sleep, restore state but don’t render automatically on wake.
  *
- * @param printInsultOnBoot Whether to print an insult immediately on cold boot.
  * @param wokeFromSleep True if the caller determined this boot followed deep
  * sleep.
- * @return true if an insult was rendered during init; false otherwise.
+ * @return true if an insult was successfully initialized; false otherwise.
  */
-bool insultsInit(bool printInsultOnBoot, bool wokeFromSleep);
+void renderTitleScreen();
+
+bool insultsInit(bool wokeFromSleep);
 
 /**
  * @brief Starts a delayed Random, Next, or Previous operation.
@@ -57,13 +57,15 @@ bool insultsPoll(uint32_t now);
  */
 void insultsPersistForSleep();
 
-const char *insultsGetCurrentText();
+const char* insultsGetCurrentText();
 
 uint32_t insultsGetCurrentId();
 
 bool insultsHasAny();
 
-const std::vector<DeckEntry> &insultsGetAll();
+DeckEntry* insultsGetCurrentEntry();
+
+const std::vector<DeckEntry>& insultsGetAll();
 
 DeckEntryResult createInsult(std::string text);
 
@@ -71,4 +73,4 @@ DeckEntryResult editInsult(uint32_t entryId, std::string text);
 
 DeleteDeckEntryResult deleteInsult(uint32_t entryId);
 
-#endif // INSULTS_H
+#endif  // INSULTS_H

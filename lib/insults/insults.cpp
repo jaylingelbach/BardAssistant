@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "deckTypes.h"
 #include "log.h"
 #include "persist_keys.h"
 
@@ -17,7 +18,7 @@
 // INTERNAL TYPES
 // ============================================================================
 
-enum class RenderReason {
+enum class RenderReason : uint8_t {
   Boot,
   OperationStart,
   OperationComplete,
@@ -26,7 +27,7 @@ enum class RenderReason {
   Deleted
 };
 
-enum class OperationPhase { Idle, Waiting };
+enum class OperationPhase : uint8_t { Idle, Waiting };
 
 // ============================================================================
 // MODULE CONFIGURATION
@@ -152,9 +153,15 @@ static std::vector<DeckEntry> readJsonFile(const char* path) {
   JsonArray arr = doc.as<JsonArray>();
 
   for (JsonObject entry : arr) {
-    uint32_t id = entry["id"];
     const char* text = entry["text"];
-    const char* source = entry["source"];
+
+    if (!text || text[0] == '\0') {
+      LOG_WARN("[insults] Skipping entry with missing text.");
+      continue;
+    }
+
+    uint32_t id = entry["id"];
+    const char* source = entry["source"] | "unknown";
 
     deckEntries.emplace_back(id, text, source);
   }
@@ -195,7 +202,17 @@ static bool saveJsonFile(const char* path, const std::vector<DeckEntry>& deck) {
     obj["source"] = card.source;
   }
 
-  if (serializeJson(doc, file) == 0) {
+  if (doc.overflowed()) {
+    LOG_ERROR("[insults] JSON document overflowed during construction.");
+    file.close();
+    LittleFS.remove(tmpPath.c_str());
+    return false;
+  }
+
+  const size_t expectedBytes = measureJson(doc);
+  const size_t writtenBytes = serializeJson(doc, file);
+
+  if (writtenBytes != expectedBytes) {
     LOG_ERROR("[insults] Failed to serialize JSON to temp file.");
     file.close();
     LittleFS.remove(tmpPath.c_str());
@@ -603,7 +620,7 @@ static void renderLogo() {
 /**
  * @brief Prints the boot title and logo to the serial monitor.
  */
-static void renderTitleScreen() {
+void renderTitleScreen() {
   LOG_INFO("");
   LOG_INFO("Brown Bear Creative presents...");
   LOG_INFO("The Bard's Assistant");
@@ -916,16 +933,14 @@ static bool beginWorkFor(PendingAction action) {
 /**
  * @brief Initializes the insult collection, deck, history, and startup state.
  *
- * On cold boot, resets history and renders the title screen. On wake from
+ * On cold boot, resets history. On wake from
  * sleep, restores persisted state when available or seeds history with a
  * newly drawn insult without rendering it.
  *
- * @param printInsultOnBoot Whether to draw and render an insult during cold
- * boot.
  * @param wokeFromSleep Whether to restore state from sleep persistence.
- * @return true if an insult is rendered during initialization, false otherwise.
+ * @return true if an insult is initialized, false otherwise.
  */
-bool insultsInit(bool printInsultOnBoot, bool wokeFromSleep) {
+bool insultsInit(bool wokeFromSleep) {
   insults = readJsonFile("/insults.json");
 
   initDeck();
@@ -936,15 +951,10 @@ bool insultsInit(bool printInsultOnBoot, bool wokeFromSleep) {
     historySize = 0;
     historyPosition = 0;
 
-    renderTitleScreen();
-
-    if (printInsultOnBoot && insults.size() > 0) {
+    if (insults.size() > 0) {
       currentInsultId = drawFromDeck();
 
       appendToHistory(currentInsultId);
-
-      renderInsultById(currentInsultId, PendingAction::Random,
-                       RenderReason::Boot);
 
       return true;
     }
@@ -958,7 +968,7 @@ bool insultsInit(bool printInsultOnBoot, bool wokeFromSleep) {
   if (loadInsultsStateFromNvs(unusedRestoredId)) {
     LOG_INFO("[insults] Wake: restored insult state.");
 
-    return false;  // nothing rendered
+    return true;
   }
 
   // Fallback: no saved state; draw one and seed history so Next/Prev behave.
@@ -976,7 +986,7 @@ bool insultsInit(bool printInsultOnBoot, bool wokeFromSleep) {
 
   LOG_INFO("[insults] Wake: no saved state; seeded first insult.");
 
-  return false;
+  return true;
 }
 
 // ============================================================================
@@ -1072,9 +1082,6 @@ bool insultsPoll(uint32_t now) {
     }
   }
 
-  renderInsultById(currentInsultId, completedAction,
-                   RenderReason::OperationComplete);
-
   pendingAction = PendingAction::None;
   operationPhase = OperationPhase::Idle;
   operationIsNewInsult = false;
@@ -1119,6 +1126,14 @@ const char* insultsGetCurrentText() {
   }
 
   return it->text.c_str();
+}
+
+DeckEntry* insultsGetCurrentEntry() {
+  auto it = findInsultById(currentInsultId);
+  if (it == insults.end()) {
+    return nullptr;
+  }
+  return &*it;
 }
 
 // ============================================================================
@@ -1278,8 +1293,6 @@ DeleteDeckEntryResult deleteInsult(uint32_t entryId) {
       } else {
         currentInsultId = drawFromDeck();
         appendToHistory(currentInsultId);
-        renderInsultById(currentInsultId, PendingAction::Random,
-                         RenderReason::Deleted);
       }
     }
     return {true};

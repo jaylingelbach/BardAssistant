@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 /** Result of attempting to start the provisioning portal. */
-enum class ProvisioningStartResult { STARTED, ALREADY_ACTIVE, START_FAILED };
+enum class ProvisioningStartResult : uint8_t { STARTED, ALREADY_ACTIVE, START_FAILED };
 
 /** Result of polling an active provisioning session. */
-enum class ProvisioningPollResult { IN_PROGRESS, SUCCESS, FAILED, CANCELLED };
+enum class ProvisioningPollResult : uint8_t { IN_PROGRESS, SUCCESS, FAILED, CANCELLED };
 
 /**
  * @brief Starts non-blocking Wi-Fi configuration.

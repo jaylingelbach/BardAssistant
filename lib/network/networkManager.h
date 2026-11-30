@@ -7,18 +7,18 @@ static constexpr const char* BARDS_HOSTNAME = "bardsassistant";
 
 /** Result of entering web mode: covers WiFi.begin() and MDNS.begin() outcomes.
  */
-enum class WebModeResult { SUCCESS, CONNECTION_FAILED, MDNS_FAILED };
+enum class WebModeResult : uint8_t { SUCCESS, CONNECTION_FAILED, MDNS_FAILED };
 
 /** Result of polling the WebMode configuration process. */
-enum class WebModePollResult { IN_PROGRESS, SUCCESS, FAILED };
+enum class WebModePollResult : uint8_t { IN_PROGRESS, SUCCESS, FAILED };
 
 /** Result of starting the WebMode configuration process. */
-enum class WebModeStartResult { STARTED, START_FAILED, NO_CREDENTIALS };
+enum class WebModeStartResult : uint8_t { STARTED, START_FAILED, NO_CREDENTIALS };
 
-enum class MDNSResult { SUCCESS, MDNS_FAILED };
+enum class MDNSResult : uint8_t { SUCCESS, MDNS_FAILED };
 
 /** Result of polling the Wi-Fi configuration process. */
-enum class WiFiConfigurationPollResult {
+enum class WiFiConfigurationPollResult : uint8_t {
   IN_PROGRESS,
   SUCCESS,
   FAILED,
@@ -26,7 +26,7 @@ enum class WiFiConfigurationPollResult {
 };
 
 /** Result of starting the Wi-Fi configuration process. */
-enum class WiFiConfigurationStartResult {
+enum class WiFiConfigurationStartResult : uint8_t {
   STARTED,
   ALREADY_ACTIVE,
   START_FAILED
