@@ -86,14 +86,26 @@ bool deckManagerPoll(uint32_t now) {
   }
   return false;
 }
-// Already-initialized decks skip re-init and NVS write — selection was persisted on first switch.
+static DeckSetActiveResult persistActiveDeck(DeckId deckId) {
+  Preferences prefs;
+  if (!prefs.begin(NVS_NS, false)) {
+    return DeckSetActiveResult::PersistenceFailed;
+  }
+  const bool wrote =
+      prefs.putUChar(NVS_KEY_ACTIVE_DECK, static_cast<uint8_t>(deckId)) > 0;
+  prefs.end();
+  return wrote ? DeckSetActiveResult::Success
+               : DeckSetActiveResult::PersistenceFailed;
+}
+
+// Already-initialized decks skip re-init but still persist — the active deck may have changed since last switch.
 // Mid-session init always passes wokeFromSleep=false regardless of actual wake state.
 DeckSetActiveResult deckManagerSetActive(DeckId deckId) {
   if (deckId == activeDeck) {
     return DeckSetActiveResult::AlreadyActive;
   } else if (deckInitialized[static_cast<size_t>(deckId)] == true) {
     activeDeck = deckId;
-    return DeckSetActiveResult::Success;
+    return persistActiveDeck(deckId);
   } else {
     bool initOk = false;
     switch (deckId) {
@@ -107,14 +119,6 @@ DeckSetActiveResult deckManagerSetActive(DeckId deckId) {
     if (!initOk) return DeckSetActiveResult::Failure;
     activeDeck = deckId;
     deckInitialized[static_cast<size_t>(deckId)] = true;
-    // save to nvs
-    Preferences prefs;
-    if (prefs.begin(NVS_NS, false)) {
-      prefs.putUChar(NVS_KEY_ACTIVE_DECK, static_cast<uint8_t>(deckId));
-      prefs.end();
-      return DeckSetActiveResult::Success;
-    }
-    prefs.end();
-    return DeckSetActiveResult::PersistenceFailed;
+    return persistActiveDeck(deckId);
   }
 }
