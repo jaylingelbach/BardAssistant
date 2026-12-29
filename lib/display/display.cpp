@@ -682,13 +682,15 @@ bool displayRenderMenu(const MenuItem *items, uint8_t count,
     return false;
 
   const int16_t screenW = static_cast<int16_t>(displayDriver->width());
+  const int16_t screenH = static_cast<int16_t>(displayDriver->height());
 
   const int16_t margin = 4;
   const uint8_t textSize = 2;
   const int16_t lineHeight = static_cast<int16_t>(8 * textSize + 4);
   const int16_t rowPad = 2;
 
-  displayDriver->setFullWindow();
+  // Partial refresh for snappy menu navigation; full refresh on menu exit clears ghosting.
+  displayDriver->setPartialWindow(0, 0, screenW, screenH);
   displayDriver->firstPage();
   do {
     displayDriver->fillScreen(GxEPD_WHITE);
