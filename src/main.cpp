@@ -330,41 +330,63 @@ static void handleExitWebMode() {
 }
 
 /**
- * @brief Exits the menu and displays the current insult or the empty state.
+ * @brief Switches the active deck and renders the result.
+ *
+ * Failure is intentionally a no-op pending feature/error-display.
  */
-static void selectInsultsDeck() {
-  // Only one deck, eventually would need a selectInsultsDeck function that
-  // switches the active deck and exits the menu.
-  //  What would "switching the active deck" mean in practice right now, when
-  //  there's only one deck?
-  // Probably just closing the menu and making sure insults is showing on the
-  // display.
-  // Will need a concept of "which deck is currently active."
-
-  // And the deck items array has one entry: {"Insults", selectInsultsDeck}.
-
-  currentState = ApplicationState::Idle;
-  // Restore the display to the current insult
-  if (deckManagerHasAny()) {
-    displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
-  } else {
-    displayRenderEmptyState();
+static void selectDeck(DeckId deckId) {
+  DeckSetActiveResult result = deckManagerSetActive(deckId);
+  switch (result) {
+    // will seperate later, have specific use cases for each.
+    case DeckSetActiveResult::AlreadyActive:
+    case DeckSetActiveResult::Success:
+      if (deckManagerHasAny()) {
+        displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
+      } else {
+        displayRenderEmptyState();
+      }
+      currentState = ApplicationState::Idle;
+      break;
+    case DeckSetActiveResult::EmptyDeck:
+      // render empty state exit menu
+      displayRenderEmptyState();
+      currentState = ApplicationState::Idle;
+      break;
+    case DeckSetActiveResult::PersistenceFailed:
+      if (deckManagerHasAny()) {
+        displayRenderInsult(deckManagerGetCurrentEntry()->text.c_str());
+      } else {
+        displayRenderEmptyState();
+      }
+      currentState = ApplicationState::Idle;
+      LOG_WARN("[selectDeck] Persistence Failed");
+      break;
+    case DeckSetActiveResult::Failure:
+      // stay in menu. Showing error a future feature. No op for now. Approved
+      // not an actual product being shipped to anyone but me. Feature will be
+      // next up.
+      break;
   }
 }
 
+static void selectInsultsDeck() { selectDeck(DeckId::Insults); }
+static void selectBardicDeck() { selectDeck(DeckId::Bardic); }
+
 static const MenuItem deckMenuItems[] = {
-    {"Insults", selectInsultsDeck, nullptr, 0}};
+    {"Vicious Mockery", selectInsultsDeck, nullptr, 0},
+    {"Bardic Inspiration", selectBardicDeck, nullptr, 0}};
 
 /** @brief Starts a web mode connection attempt using the current uptime. */
 static void toggleWebMode() { handleWebModeToggle(millis()); }
 
-/** @brief Placeholder for the Settings menu action; currently does nothing. */
+/** @brief Placeholder for the Settings menu action; currently does nothing.
+ */
 static void openSettings() {
   // laceholder, does nothing for now
 }
 
 static const MenuItem rootMenuItems[] = {
-    {"Decks", nullptr, deckMenuItems, 1},
+    {"Decks", nullptr, deckMenuItems, 2},
     {"Web Mode", toggleWebMode, nullptr, 0},
     {"Settings", openSettings, nullptr, 0}};
 
@@ -482,7 +504,8 @@ static void handleButtonEvent(ButtonId buttonId, ButtonEvent event,
                             menuGetSelectedIndex());
         }
       }
-      // Sleep tap → menuBack(), if it returns false you're at root so exit menu
+      // Sleep tap → menuBack(), if it returns false you're at root so exit
+      // menu
       if (buttonId == ButtonId::Sleep) {
         bool res = menuBack();
         if (res == false) {

@@ -5,13 +5,21 @@
 
 #include "deckTypes.h"
 
-enum class DeckId : uint8_t { Insults, Bardic };
+enum class DeckId : uint8_t { Insults, Bardic, _Count };
 
 enum class DeckInitResult : uint8_t { Initialized, Failure };
 
+enum class DeckSetActiveResult : uint8_t {
+  Success,
+  Failure,  // not recoverable
+  EmptyDeck,
+  PersistenceFailed,
+  AlreadyActive
+};
+
 DeckInitResult deckManagerInit(DeckId deckId, bool wokeFromSleep);
 
-void deckManagerSetActive(DeckId deckId);
+DeckSetActiveResult deckManagerSetActive(DeckId deckId);
 
 DeckId deckManagerGetActiveDeck();
 
